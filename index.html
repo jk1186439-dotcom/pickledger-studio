@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>选片账 PickLedger · 不上传客片的选片确认台</title>
+<meta name="description" content="纯本地离线选片：只用文件名清单选精修片，套餐额度与加片费实时算，确认码防改口，导出 Lightroom 清单与修图工单。客片不上传。">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="hero">
+  <div class="logo" aria-hidden="true">选</div>
+  <div>
+    <h1>选片账 <span>PickLedger</span></h1>
+    <p>不用把客片传到云端：粘贴文件名清单就能选片。套餐内几张、加片多少钱、确认后改没改，一笔账算清。</p>
+  </div>
+</header>
+<main>
+  <section class="card" aria-label="拍摄与套餐">
+    <div class="grid2">
+      <label>拍摄名称<input id="mTitle" maxlength="60" placeholder="如：阿哲与小满婚礼"></label>
+      <label>客户代号<input id="mClient" maxlength="40" placeholder="勿填身份证/电话"></label>
+      <label>拍摄日期<input id="mShoot" type="date"></label>
+      <label>选片截止<input id="mDeadline" type="date"></label>
+      <label>套餐含精修（张）<input id="mIncluded" type="number" min="0" max="9999" inputmode="numeric"></label>
+      <label>加片单价 ¥/张<input id="mExtra" type="number" min="0" max="99999" inputmode="decimal"></label>
+      <label>阶梯：加片超过（张）<input id="mTierAt" type="number" min="0" max="9999" inputmode="numeric"></label>
+      <label>超出部分 ¥/张<input id="mTierPrice" type="number" min="0" max="99999" inputmode="decimal"></label>
+    </div>
+    <div class="row wrap">
+      <button id="btnSample" class="ghost">载入虚构示例</button>
+      <button id="btnReset" class="ghost danger">清空重开</button>
+      <span class="hint">全部数据只存本机浏览器，可离线使用；照片本体从不上传。</span>
+    </div>
+  </section>
+
+  <section class="card" aria-label="总览">
+    <div class="stats" id="stats"></div>
+    <div class="bar" role="progressbar" aria-label="选片进度"><i id="barFill"></i></div>
+    <p id="verdict" class="verdict" role="status"></p>
+    <div id="sceneChips" class="row wrap"></div>
+  </section>
+
+  <section class="card" aria-label="导入清单">
+    <details open>
+      <summary>① 粘贴文件名清单（从文件夹全选复制 / Lightroom 导出均可）</summary>
+      <label>每行一个文件名，带路径也行，重复自动跳过
+        <textarea id="paste" rows="4" placeholder="迎亲_IMG_1001.JPG&#10;仪式_IMG_2045.JPG&#10;外景_IMG_3102.JPG"></textarea></label>
+      <div class="row wrap">
+        <button id="btnPaste" class="primary">导入清单</button>
+        <label class="filebtn">② 本机挂缩略图（可选，不保存）<input id="fileThumbs" type="file" accept="image/*" multiple hidden></label>
+        <span class="hint" id="thumbHint">缩略图只在本页显示，刷新即消失，不存本机更不上传。</span>
+      </div>
+    </details>
+  </section>
+
+  <section class="card" aria-label="选片">
+    <div class="row wrap" id="filters" role="group" aria-label="筛选">
+      <button data-f="all" class="chip on">全部</button>
+      <button data-f="undecided" class="chip">未定</button>
+      <button data-f="pick" class="chip">精修</button>
+      <button data-f="like" class="chip">备选</button>
+      <button data-f="reject" class="chip">舍弃</button>
+      <input id="search" type="search" placeholder="搜索文件名/场景/备注…" aria-label="搜索">
+    </div>
+    <p class="hint" id="listHint"></p>
+    <div id="grid" class="grid"></div>
+    <div class="row wrap" style="margin-top:12px">
+      <button id="btnMore" class="ghost" hidden>显示更多</button>
+    </div>
+  </section>
+
+  <section class="card" aria-label="确认与导出">
+    <h2>确认与导出</h2>
+    <label class="check"><input type="checkbox" id="ackExtra"> 已和客户确认加片张数与费用（超套餐时必填）</label>
+    <div id="checkBox" class="checkbox"></div>
+    <div class="row wrap">
+      <button id="btnConfirm" class="primary">确认选片并锁定</button>
+      <button id="btnUnlock" class="ghost" hidden>解锁修改</button>
+      <span id="fpBox" class="fp" role="status"></span>
+    </div>
+    <div class="row wrap" style="margin-top:10px">
+      <button data-copy="lr" class="ghost">复制 Lightroom 清单</button>
+      <button data-copy="order" class="ghost">复制修图工单</button>
+      <button data-copy="msg" class="ghost">复制客户确认话术</button>
+      <button id="btnCSV" class="ghost">下载 CSV</button>
+      <button id="btnJSON" class="ghost">导出 JSON 备份</button>
+      <label class="filebtn">导入 JSON<input id="fileJSON" type="file" accept="application/json,.json" hidden></label>
+      <button id="btnPrint" class="ghost">打印选片单</button>
+    </div>
+    <p class="hint">确认码由精修清单算出：锁定后改动任何一张，解锁重确认会生成新码，双方对码即可发现改口。加片费按你填的单价算，本工具不收款。</p>
+  </section>
+  <footer>选片账 PickLedger · 纯本地离线 · 示例为虚构数据 · <a href="https://github.com/jk1186439-dotcom/pickledger-studio" rel="noopener">GitHub</a></footer>
+</main>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="core.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
